@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elevate — Sakib's Habit Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        background: '#F8FAFC',
+                        surface: '#FFFFFF',
+                        text: {
+                            primary: '#0F172A',
+                            secondary: '#475569',
+                            muted: '#94A3B8'
+                        },
+                        accent: {
+                            teal: '#14B8A6',
+                            indigo: '#6366F1',
+                            purple: '#8B5CF6',
+                            green: '#10B981'
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                        'scale-in': 'scaleIn 0.2s ease-out',
+                        'pulse-soft': 'pulseSoft 2s infinite'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(10px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' }
+                        },
+                        scaleIn: {
+                            '0%': { transform: 'scale(0.95)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        },
+                        pulseSoft: {
+                            '0%, 100%': { opacity: '1' },
+                            '50%': { opacity: '0.7' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+            min-height: 100vh;
+        }
+        
+        .dark body {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #14B8A6 0%, #6366F1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .gradient-border {
+            position: relative;
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0.1), rgba(99, 102, 241, 0.1));
+        }
+        
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, #14B8A6, #6366F1);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease-out;
+        }
+        
+        .habit-checkbox:checked + .habit-label {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        .calendar-day {
+            transition: all 0.2s ease;
+        }
+        
+        .calendar-day:hover {
+            transform: scale(1.1);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #64748B;
+        }
+    </style>
+</head>
+<body class="text-text-primary transition-colors duration-300">
+    <div id="app" class="min-h-screen flex flex-col">
+        
+        <!-- Top Navigation -->
+        <header class="sticky top-0 z-50 glass-card border-b border-white/20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent-teal to-accent-indigo flex items-center justify-center shadow-lg">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold gradient-text">Elevate</h1>
+                            <p class="text-xs text-text-muted tracking-wide">Daily Habit Tracker</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <div class="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full bg-white/50 dark:bg-slate-800/50 border border-white/30">
+                            <i data-lucide="calendar" class="w-4 h-4 text-accent-teal"></i>
+                            <span id="header-date" class="text-sm font-medium"></span>
+                        </div>
+                        
+                        <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-white/50 dark:bg-slate-800/50 border border-white/30 hover:bg-white/80 dark:hover:bg-slate-700/50 transition-all">
+                            <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-yellow-400"></i>
+                            <i data-lucide="moon" class="w-5 h-5 block dark:hidden text-slate-600"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col lg:flex-row gap-6">
+                
+                <!-- Sidebar -->
+                <aside class="lg:w-72 flex-shrink-0">
+                    <div class="glass-card rounded-2xl p-5 space-y-6">
+                        
+                        <!-- Today's Progress -->
+                        <div class="text-center">
+                            <div class="relative inline-flex items-center justify-center">
+                                <svg class="progress-ring w-32 h-32">
+                                    <circle class="text-gray-200 dark:text-slate-700" stroke="currentColor" stroke-width="8" fill="transparent" r="56" cx="64" cy="64"/>
+                                    <circle id="progress-circle" class="progress-ring-circle text-accent-teal" stroke="url(#gradient)" stroke-width="8" fill="transparent" r="56" cx="64" cy="64" stroke-linecap="round"/>
+                                    <defs>
+                                        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stop-color="#14B8A6"/>
+                                            <stop offset="100%" stop-color="#6366F1"/>
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span id="progress-percentage" class="text-3xl font-bold gradient-text">0%</span>
+                                    <span class="text-xs text-text-muted">Today</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Quote -->
+                        <div class="p-4 rounded-xl bg-gradient-to-br from-accent-teal/10 to-accent-indigo/10 border border-accent-teal/20">
+                            <p id="quote" class="text-sm italic text-text-secondary leading-relaxed"></p>
+                            <p id="quote-author" class="text-xs text-text-muted mt-2 text-right"></p>
+                        </div>
+                        
+                        <!-- Navigation -->
+                        <nav class="space-y-2">
+                            <button onclick="jumpToToday()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-accent-teal to-accent-indigo text-white font-medium shadow-lg shadow-accent-teal/25 hover:shadow-accent-teal/40 transition-all hover:scale-[1.02]">
+                                <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                                <span>Today</span>
+                            </button>
+                            
+                            <div class="flex items-center gap-2 px-4 py-2">
+                                <i data-lucide="calendar" class="w-4 h-4 text-text-muted"></i>
+                                <input type="date" id="date-picker" onchange="changeDate(this.value)" class="flex-1 bg-transparent text-sm focus:outline-none cursor-pointer">
+                            </div>
+                        </nav>
+                        
+                        <!-- Data Management -->
+                        <div class="pt-4 border-t border-gray-200 dark:border-slate-700">
+                            <h3 class="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Data</h3>
+                            <div class="space-y-2">
+                                <button onclick="exportData()" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border border-white/30 hover:bg-white/80 dark:hover:bg-slate-700/50 transition-all text-sm">
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="download" class="w-4 h-4 text-accent-teal"></i>
+                                        Export
+                                    </span>
+                                </button>
+                                <label class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border border-white/30 hover:bg-white/80 dark:hover:bg-slate-700/50 transition-all text-sm cursor-pointer">
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="upload" class="w-4 h-4 text-accent-indigo"></i>
+                                        Import
+                                    </span>
+                                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+                                </label>
+                            </div>
+                            <div id="autosave-indicator" class="text-[11px] text-center text-text-muted mt-3 flex items-center justify-center gap-1">
+                                <i data-lucide="check-circle" class="w-3 h-3 text-accent-green"></i>
+                                <span>Auto-saved</span>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Main Area -->
+                <main class="flex-1 space-y-6">
+                    
+                    <!-- Date Header -->
+                    <div class="glass-card rounded-2xl p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <span class="text-xs font-semibold text-text-muted uppercase tracking-wider">Tracking</span>
+                                <h2 id="current-focused-date" class="text-2xl font-bold mt-1"></h2>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="day-completion-badge" class="px-4 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-accent-teal/10 to-accent-indigo/10 text-accent-teal border border-accent-teal/20"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Habits Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div id="habits-container" class="md:col-span-2 space-y-3"></div>
+                    </div>
+                    
+                    <!-- Calendar & Stats -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Calendar -->
+                        <div class="glass-card rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <button onclick="navigateMonth(-1)" class="p-2 rounded-xl hover:bg-white/50 dark:hover:bg-slate-700/50 transition-all">
+                                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                                </button>
+                                <h3 id="calendar-month-year" class="text-lg font-bold"></h3>
+                                <button onclick="navigateMonth(1)" class="p-2 rounded-xl hover:bg-white/50 dark:hover:bg-slate-700/50 transition-all">
+                                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-text-muted mb-2">
+                                <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+                            </div>
+                            <div id="calendar-days-grid" class="grid grid-cols-7 gap-1"></div>
+                        </div>
+                        
+                        <!-- Monthly Stats -->
+                        <div class="glass-card rounded-2xl p-6">
+                            <h3 class="text-lg font-bold mb-6 flex items-center gap-2">
+                                <i data-lucide="bar-chart-3" class="w-5 h-5 text-accent-indigo"></i>
+                                Monthly Overview
+                            </h3>
+                            <div id="monthly-stats-container" class="space-y-4 max-h-80 overflow-y-auto pr-2"></div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <footer class="glass-card border-t border-white/20 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center">
+                <p class="text-sm text-text-muted">Progress is not an event; it is a direction.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Habit Categories
+        const HABIT_CATEGORIES = [
+            "Speaking English",
+            "Hair",
+            "Body",
+            "Weight",
+            "Focus & Consistency",
+            "Sleep",
+            "Grammarly Paper",
+            "Getup and Cleanness of Room",
+            "Food & Health",
+            "Best Use of AI",
+            "Thinking About Own Career"
+        ];
+
+        // Quotes
+        const QUOTES = [
+            { text: "The elevation of your life begins with the mastery of your daily habits.", author: "Classic Maxim" },
+            { text: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.", author: "Aristotle" },
+            { text: "Small daily improvements lead to stunning results.", author: "Robin Sharma" },
+            { text: "Your habits determine your future.", author: "Unknown" },
+            { text: "Consistency is the key to breakthrough.", author: "Unknown" }
+        ];
+
+        // State
+        let currentSelectedDateStr = "";
+        let currentCalendarYear = 2026;
+        let currentCalendarMonth = 5;
+        let appDataStore = {};
+        let isDarkMode = false;
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            loadDarkMode();
+            setRandomQuote();
+            
+            const initialDate = new Date();
+            currentCalendarYear = initialDate.getFullYear();
+            currentCalendarMonth = initialDate.getMonth();
+            
+            const paddedMonth = String(initialDate.getMonth() + 1).padStart(2, '0');
+            const paddedDay = String(initialDate.getDate()).padStart(2, '0');
+            currentSelectedDateStr = `${initialDate.getFullYear()}-${paddedMonth}-${paddedDay}`;
+
+            document.getElementById('date-picker').value = currentSelectedDateStr;
+            
+            renderAppInfrastructure();
+            lucide.createIcons();
+        });
+
+        function loadDarkMode() {
+            const saved = localStorage.getItem('elevateDarkMode');
+            isDarkMode = saved === 'true';
+            if (isDarkMode) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('elevateDarkMode', isDarkMode);
+        }
+
+        function setRandomQuote() {
+            const randomIndex = Math.floor(Math.random() * QUOTES.length);
+            document.getElementById('quote').innerText = `"${QUOTES[randomIndex].text}"`;
+            document.getElementById('quote-author').innerText = `— ${QUOTES[randomIndex].author}`;
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('elevateData_v2', JSON.stringify(appDataStore));
+            triggerAutoSaveIndicator();
+        }
+
+        function loadFromLocalStorage() {
+            // Try new format first
+            let rawData = localStorage.getItem('elevateData_v2');
+            if (!rawData) {
+                // Fall back to old format
+                rawData = localStorage.getItem('myElevationData_v1');
+            }
+            
+            if (rawData) {
+                try {
+                    appDataStore = JSON.parse(rawData);
+                } catch(e) {
+                    console.error("Data corrupted, resetting.", e);
+                    appDataStore = {};
+                }
+            } else {
+                appDataStore = {};
+            }
+        }
+
+        function triggerAutoSaveIndicator() {
+            const indicator = document.getElementById('autosave-indicator');
+            indicator.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3 text-accent-green"></i><span>Saved</span>';
+            lucide.createIcons();
+            setTimeout(() => {
+                indicator.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3 text-accent-green"></i><span>Auto-saved</span>';
+                lucide.createIcons();
+            }, 2000);
+        }
+
+        function renderAppInfrastructure() {
+            renderDateBanner();
+            renderDailyLedgerChecklist();
+            renderCalendarMatrixWidget();
+            renderMonthlyConsistencyMetrics();
+            updateProgressRing();
+        }
+
+        function renderDateBanner() {
+            const dateObj = new Date(currentSelectedDateStr + "T00:00:00");
+            const formattingOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-focused-date').innerText = dateObj.toLocaleDateString('en-US', formattingOptions);
+            
+            const headerDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            document.getElementById('header-date').innerText = headerDate;
+        }
+
+        function renderDailyLedgerChecklist() {
+            const container = document.getElementById('habits-container');
+            container.innerHTML = "";
+
+            const dayRecord = appDataStore[currentSelectedDateStr] || {};
+            let totalChecked = 0;
+
+            HABIT_CATEGORIES.forEach((habit, idx) => {
+                const habitData = dayRecord[habit] || { done: false, note: "" };
+                if(habitData.done) totalChecked++;
+
+                const uniqueId = `habit-chk-${idx}`;
+                const uniqueNoteId = `habit-note-${idx}`;
+
+                const card = document.createElement('div');
+                card.className = `glass-card rounded-xl p-4 transition-all duration-300 hover:scale-[1.01] ${habitData.done ? 'bg-gradient-to-br from-accent-teal/5 to-accent-indigo/5 border-accent-teal/30' : ''}`;
+                card.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <div class="relative">
+                            <input type="checkbox" id="${uniqueId}" ${habitData.done ? 'checked' : ''} 
+                                onchange="updateHabitState('${habit}', this.checked, document.getElementById('${uniqueNoteId}').value)"
+                                class="habit-checkbox w-6 h-6 rounded-lg border-2 border-gray-300 dark:border-slate-600 checked:bg-gradient-to-r checked:from-accent-teal checked:to-accent-indigo checked:border-transparent cursor-pointer transition-all appearance-none">
+                            ${habitData.done ? '<i data-lucide="check" class="absolute top-1 left-1 w-4 h-4 text-white pointer-events-none"></i>' : ''}
+                        </div>
+                        <div class="flex-1">
+                            <label for="${uniqueId}" class="habit-label text-sm font-semibold cursor-pointer select-none block mb-2 ${habitData.done ? 'line-through opacity-60' : ''}">${habit}</label>
+                            <input type="text" id="${uniqueNoteId}" placeholder="Add a note..." 
+                                value="${habitData.note || ''}" 
+                                onblur="updateHabitState('${habit}', document.getElementById('${uniqueId}').checked, this.value)"
+                                class="w-full text-xs bg-transparent border-b border-gray-200 dark:border-slate-700 py-1 text-text-secondary focus:outline-none focus:border-accent-teal transition-colors placeholder:text-text-muted/50">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            const percentage = HABIT_CATEGORIES.length > 0 ? Math.round((totalChecked / HABIT_CATEGORIES.length) * 100) : 0;
+            const badge = document.getElementById('day-completion-badge');
+            badge.innerText = `${percentage}% Complete`;
+        }
+
+        function updateProgressRing() {
+            let totalChecked = 0;
+            HABIT_CATEGORIES.forEach(h => {
+                if(appDataStore[currentSelectedDateStr]?.[h]?.done) totalChecked++;
+            });
+            const percentage = HABIT_CATEGORIES.length > 0 ? (totalChecked / HABIT_CATEGORIES.length) : 0;
+            
+            const circle = document.getElementById('progress-circle');
+            const radius = circle.r.baseVal.value;
+            const circumference = radius * 2 * Math.PI;
+            const offset = circumference - percentage * circumference;
+            
+            circle.style.strokeDasharray = `${circumference} ${circumference}`;
+            circle.style.strokeDashoffset = offset;
+            
+            document.getElementById('progress-percentage').innerText = `${Math.round(percentage * 100)}%`;
+        }
+
+        function updateHabitState(habitName, isChecked, textNote) {
+            if (!appDataStore[currentSelectedDateStr]) {
+                appDataStore[currentSelectedDateStr] = {};
+            }
+            appDataStore[currentSelectedDateStr][habitName] = {
+                done: isChecked,
+                note: textNote
+            };
+            
+            saveToLocalStorage();
+            renderDailyLedgerChecklist();
+            renderCalendarMatrixWidget();
+            renderMonthlyConsistencyMetrics();
+            updateProgressRing();
+            lucide.createIcons();
+        }
+
+        function renderCalendarMatrixWidget() {
+            const monthsNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            document.getElementById('calendar-month-year').innerText = `${monthsNames[currentCalendarMonth]} ${currentCalendarYear}`;
+
+            const gridContainer = document.getElementById('calendar-days-grid');
+            gridContainer.innerHTML = "";
+
+            const firstDayIndex = new Date(currentCalendarYear, currentCalendarMonth, 1).getDay();
+            const totalDaysInMonth = new Date(currentCalendarYear, currentCalendarMonth + 1, 0).getDate();
+
+            for(let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                gridContainer.appendChild(emptyCell);
+            }
+
+            for(let day = 1; day <= totalDaysInMonth; day++) {
+                const paddedM = String(currentCalendarMonth + 1).padStart(2, '0');
+                const paddedD = String(day).padStart(2, '0');
+                const dateKey = `${currentCalendarYear}-${paddedM}-${paddedD}`;
+
+                const dayCell = document.createElement('button');
+                dayCell.type = "button";
+                dayCell.onclick = () => changeDate(dateKey);
+
+                const targetDayRecord = appDataStore[dateKey] || {};
+                let completedCount = 0;
+                HABIT_CATEGORIES.forEach(h => {
+                    if (targetDayRecord[h]?.done) completedCount++;
+                });
+
+                let bgClass = "bg-white/50 dark:bg-slate-800/50";
+                let textClass = "text-text-secondary";
+                
+                if (completedCount > 0) {
+                    const ratio = completedCount / HABIT_CATEGORIES.length;
+                    if (ratio <= 0.33) {
+                        bgClass = "bg-gradient-to-br from-accent-teal/20 to-accent-indigo/20";
+                        textClass = "text-accent-teal font-medium";
+                    } else if (ratio <= 0.66) {
+                        bgClass = "bg-gradient-to-br from-accent-teal/40 to-accent-indigo/40";
+                        textClass = "text-accent-teal font-semibold";
+                    } else {
+                        bgClass = "bg-gradient-to-br from-accent-teal to-accent-indigo";
+                        textClass = "text-white font-bold";
+                    }
+                }
+
+                const isSelected = dateKey === currentSelectedDateStr;
+                const ringClass = isSelected ? "ring-2 ring-accent-teal ring-offset-2 ring-offset-background dark:ring-offset-slate-900" : "";
+                
+                dayCell.className = `calendar-day h-10 w-10 rounded-xl flex flex-col items-center justify-center text-sm relative ${bgClass} ${textClass} ${ringClass}`;
+                dayCell.innerHTML = `<span>${day}</span>`;
+                gridContainer.appendChild(dayCell);
+            }
+        }
+
+        function renderMonthlyConsistencyMetrics() {
+            const container = document.getElementById('monthly-stats-container');
+            container.innerHTML = "";
+
+            const totalDaysInMonth = new Date(currentCalendarYear, currentCalendarMonth + 1, 0).getDate();
+            const paddedM = String(currentCalendarMonth + 1).padStart(2, '0');
+
+            HABIT_CATEGORIES.forEach(habit => {
+                let checkCount = 0;
+                for(let d = 1; d <= totalDaysInMonth; d++) {
+                    const lookupKey = `${currentCalendarYear}-${paddedM}-${String(d).padStart(2, '0')}`;
+                    if(appDataStore[lookupKey]?.[habit]?.done) {
+                        checkCount++;
+                    }
+                }
+
+                const visualRatioPercent = Math.round((checkCount / totalDaysInMonth) * 100);
+
+                const trackRow = document.createElement('div');
+                trackRow.className = "space-y-2";
+                trackRow.innerHTML = `
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="font-medium text-text-secondary truncate max-w-[180px]">${habit}</span>
+                        <span class="text-xs font-semibold text-text-muted">${checkCount}/${totalDaysInMonth}</span>
+                    </div>
+                    <div class="w-full h-2 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-accent-teal to-accent-indigo rounded-full transition-all duration-500" style="width: ${visualRatioPercent}%"></div>
+                    </div>
+                `;
+                container.appendChild(trackRow);
+            });
+        }
+
+        function changeDate(targetDateString) {
+            if(!targetDateString) return;
+            currentSelectedDateStr = targetDateString;
+            
+            const parsedBits = targetDateString.split('-');
+            currentCalendarYear = parseInt(parsedBits[0]);
+            currentCalendarMonth = parseInt(parsedBits[1]) - 1;
+
+            document.getElementById('date-picker').value = targetDateString;
+            renderAppInfrastructure();
+        }
+
+        function jumpToToday() {
+            const rightNow = new Date();
+            const y = rightNow.getFullYear();
+            const m = String(rightNow.getMonth() + 1).padStart(2, '0');
+            const d = String(rightNow.getDate()).padStart(2, '0');
+            changeDate(`${y}-${m}-${d}`);
+        }
+
+        function navigateMonth(direction) {
+            currentCalendarMonth += direction;
+            if(currentCalendarMonth > 11) {
+                currentCalendarMonth = 0;
+                currentCalendarYear++;
+            } else if(currentCalendarMonth < 0) {
+                currentCalendarMonth = 11;
+                currentCalendarYear--;
+            }
+            renderCalendarMatrixWidget();
+            renderMonthlyConsistencyMetrics();
+        }
+
+        function exportData() {
+            const dataDumpString = JSON.stringify(appDataStore, null, 2);
+            const dataBlob = new Blob([dataDumpString], { type: "application/json" });
+            const temporaryAnchor = document.createElement('a');
+            temporaryAnchor.href = URL.createObjectURL(dataBlob);
+            temporaryAnchor.download = `elevate_tracker_${currentSelectedDateStr}.json`;
+            temporaryAnchor.click();
+            URL.revokeObjectURL(temporaryAnchor.href);
+        }
+
+        function importData(event) {
+            const targetedFile = event.target.files[0];
+            if (!targetedFile) return;
+
+            const processingReader = new FileReader();
+            processingReader.onload = function(e) {
+                try {
+                    const parsedStructure = JSON.parse(e.target.result);
+                    if(typeof parsedStructure === 'object' && parsedStructure !== null) {
+                        appDataStore = parsedStructure;
+                        saveToLocalStorage();
+                        renderAppInfrastructure();
+                        alert("Data imported successfully!");
+                    } else {
+                        alert("Invalid data format.");
+                    }
+                } catch(err) {
+                    alert("Error parsing file.");
+                }
+            };
+            processingReader.readAsText(targetedFile);
+        }
+    </script>
+</body>
+</html>
